@@ -1,0 +1,1195 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sözcük Çekirdeği: Yapay Zeka Çeviri Krizi | Rıza Ertuğrul Eryılmaz Anadolu Lisesi</title>
+  <style>
+    :root {
+      --bg-deep: #060b19;
+      --bg-mid: #0c1733;
+      --panel: rgba(13, 24, 52, 0.88);
+      --panel-soft: rgba(18, 34, 72, 0.72);
+      --border: rgba(56, 189, 248, 0.24);
+      --border-gold: rgba(250, 204, 21, 0.45);
+      --cyan: #38bdf8;
+      --cyan-bright: #7dd3fc;
+      --gold: #facc15;
+      --gold-soft: #fde047;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --ok: #22c55e;
+      --err: #ef4444;
+      --warn: #f59e0b;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+      background: radial-gradient(circle at 20% 10%, #132859 0%, var(--bg-mid) 42%, var(--bg-deep) 100%);
+      color: var(--text);
+      line-height: 1.5;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    #bg-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    .app-shell {
+      position: relative;
+      z-index: 1;
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 20px 16px 40px;
+    }
+
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 18px;
+      border-radius: 16px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(10px);
+      margin-bottom: 20px;
+    }
+
+    .brand-tag {
+      font-size: 0.78rem;
+      letter-spacing: 0.04em;
+      color: var(--gold-soft);
+      font-weight: 600;
+    }
+
+    .brand-title {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--cyan-bright);
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .pill {
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      color: var(--cyan-bright);
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border: none;
+      border-radius: 12px;
+      transition: transform 0.14s ease, box-shadow 0.18s ease, background 0.18s ease, border-color 0.18s ease;
+    }
+
+    button:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-ghost {
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      padding: 8px 14px;
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+
+    .btn-ghost:hover:not(:disabled) {
+      background: rgba(56, 189, 248, 0.16);
+      border-color: var(--cyan);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #0284c7, #2563eb);
+      color: #fff;
+      padding: 12px 22px;
+      font-size: 0.96rem;
+      font-weight: 700;
+      box-shadow: 0 6px 22px rgba(2, 132, 199, 0.35);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      box-shadow: 0 8px 28px rgba(56, 189, 248, 0.5);
+    }
+
+    .btn-gold {
+      background: linear-gradient(135deg, #eab308, #f59e0b);
+      color: #091124;
+      padding: 12px 22px;
+      font-size: 0.96rem;
+      font-weight: 800;
+      box-shadow: 0 6px 22px rgba(250, 204, 21, 0.32);
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 24px;
+      backdrop-filter: blur(12px);
+      box-shadow: 0 18px 45px rgba(0, 0, 0, 0.35);
+    }
+
+    .intro-grid {
+      display: grid;
+      grid-template-columns: 1.35fr 0.95fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    @media (max-width: 860px) {
+      .intro-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .hero-badge {
+      display: inline-block;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: rgba(250, 204, 21, 0.14);
+      border: 1px solid var(--border-gold);
+      color: var(--gold-soft);
+      font-size: 0.82rem;
+      font-weight: 700;
+      margin-bottom: 12px;
+    }
+
+    h1.hero-title {
+      font-size: clamp(1.6rem, 3.2vw, 2.35rem);
+      line-height: 1.2;
+      margin-bottom: 12px;
+      background: linear-gradient(90deg, #ffffff, var(--cyan-bright), var(--gold-soft));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .lead {
+      color: #cbd5e1;
+      font-size: 0.98rem;
+      margin-bottom: 18px;
+    }
+
+    .feature-list {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    @media (max-width: 560px) {
+      .feature-list {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .feature-box {
+      background: var(--panel-soft);
+      border: 1px solid rgba(56, 189, 248, 0.18);
+      border-radius: 14px;
+      padding: 13px;
+    }
+
+    .feature-box strong {
+      display: block;
+      color: var(--cyan-bright);
+      font-size: 0.92rem;
+      margin-bottom: 4px;
+    }
+
+    .feature-box span {
+      color: var(--muted);
+      font-size: 0.84rem;
+    }
+
+    .player-form {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      background: var(--panel-soft);
+      border: 1px solid var(--border-gold);
+      border-radius: 16px;
+      padding: 18px;
+    }
+
+    .player-form label {
+      font-size: 0.86rem;
+      color: var(--gold-soft);
+      font-weight: 600;
+    }
+
+    .player-form input {
+      width: 100%;
+      padding: 11px 14px;
+      border-radius: 10px;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      background: rgba(6, 11, 25, 0.85);
+      color: #fff;
+      font-size: 0.95rem;
+    }
+
+    .player-form input:focus {
+      outline: none;
+      border-color: var(--cyan);
+    }
+
+    .game-layout {
+      display: grid;
+      grid-template-columns: 1.55fr 0.75fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    @media (max-width: 920px) {
+      .game-layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .status-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 16px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.18);
+    }
+
+    .q-type-tag {
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      background: rgba(56, 189, 248, 0.16);
+      color: var(--cyan-bright);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+    }
+
+    .timer-box {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 12px;
+      background: rgba(250, 204, 21, 0.12);
+      border: 1px solid var(--border-gold);
+      color: var(--gold-soft);
+      font-weight: 800;
+      font-size: 0.95rem;
+    }
+
+    .timer-box.danger {
+      background: rgba(239, 68, 68, 0.18);
+      border-color: var(--err);
+      color: #fca5a5;
+    }
+
+    .question-text {
+      font-size: 1.15rem;
+      font-weight: 650;
+      color: #ffffff;
+      margin-bottom: 18px;
+    }
+
+    .options-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 11px;
+      margin-bottom: 18px;
+    }
+
+    .option-btn {
+      width: 100%;
+      text-align: left;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 14px 16px;
+      border-radius: 14px;
+      background: rgba(15, 29, 64, 0.9);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      color: var(--text);
+      font-size: 0.96rem;
+    }
+
+    .option-btn:hover:not(:disabled) {
+      border-color: var(--cyan);
+      background: rgba(22, 45, 96, 0.95);
+    }
+
+    .option-btn.selected {
+      border-color: var(--gold);
+      background: rgba(250, 204, 21, 0.14);
+      box-shadow: 0 0 0 1px rgba(250, 204, 21, 0.45);
+    }
+
+    .option-btn.correct {
+      border-color: var(--ok);
+      background: rgba(34, 197, 94, 0.18);
+    }
+
+    .option-btn.wrong {
+      border-color: var(--err);
+      background: rgba(239, 68, 68, 0.18);
+    }
+
+    .option-btn.eliminated {
+      opacity: 0.25;
+      text-decoration: line-through;
+    }
+
+    .opt-key {
+      width: 30px;
+      height: 30px;
+      border-radius: 9px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 0.88rem;
+      background: rgba(56, 189, 248, 0.15);
+      color: var(--cyan-bright);
+      flex-shrink: 0;
+    }
+
+    .joker-row {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    @media (max-width: 600px) {
+      .joker-row {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .joker-btn {
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: rgba(250, 204, 21, 0.1);
+      border: 1px solid rgba(250, 204, 21, 0.35);
+      color: var(--gold-soft);
+      font-size: 0.84rem;
+      font-weight: 700;
+      text-align: center;
+    }
+
+    .joker-btn:hover:not(:disabled) {
+      background: rgba(250, 204, 21, 0.2);
+    }
+
+    .council-box, .feedback-box {
+      border-radius: 14px;
+      padding: 14px 16px;
+      margin-bottom: 16px;
+      background: rgba(9, 19, 44, 0.9);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      font-size: 0.9rem;
+    }
+
+    .feedback-box.ok {
+      border-color: var(--ok);
+      background: rgba(34, 197, 94, 0.12);
+    }
+
+    .feedback-box.err {
+      border-color: var(--err);
+      background: rgba(239, 68, 68, 0.12);
+    }
+
+    .action-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .ladder-title {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--gold-soft);
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .ladder-list {
+      display: flex;
+      flex-direction: column-reverse;
+      gap: 6px;
+    }
+
+    .ladder-step {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 12px;
+      border-radius: 10px;
+      font-size: 0.84rem;
+      background: rgba(15, 29, 64, 0.65);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+      color: #cbd5e1;
+    }
+
+    .ladder-step.checkpoint {
+      border-color: rgba(250, 204, 21, 0.45);
+      color: var(--gold-soft);
+      font-weight: 600;
+    }
+
+    .ladder-step.active {
+      background: linear-gradient(90deg, rgba(2, 132, 199, 0.45), rgba(250, 204, 21, 0.25));
+      border-color: var(--cyan-bright);
+      color: #ffffff;
+      font-weight: 800;
+    }
+
+    .ladder-step.cleared {
+      background: rgba(34, 197, 94, 0.14);
+      border-color: rgba(34, 197, 94, 0.4);
+      color: #86efac;
+    }
+
+    .id-card {
+      margin-top: 16px;
+      padding: 20px;
+      border-radius: 16px;
+      background: linear-gradient(135deg, rgba(16, 33, 74, 0.96), rgba(8, 16, 38, 0.98));
+      border: 1.5px solid var(--border-gold);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+  </style>
+</head><body>
+  <canvas id="bg-canvas"></canvas>
+
+  <div class="app-shell">
+    <header class="topbar">
+      <div>
+        <div class="brand-tag">RIZA ERTUĞRUL ERYILMAZ ANADOLU LİSESİ • YAPAY ZEKADA TÜRKÇE'NİN DOĞRU KULLANIMI</div>
+        <div class="brand-title">Sözcük Çekirdeği: Yapay Zeka Çeviri Krizi</div>
+      </div>
+      <div class="top-actions">
+        <span class="pill" id="top-status">Çekirdek Hazır</span>
+        <button class="btn-ghost" id="btn-sound" type="button">Ses: Açık</button>
+        <button class="btn-ghost" id="btn-restart-top" type="button">Baştan Başla</button>
+      </div>
+    </header>
+
+    <section class="card" id="intro-screen">
+      <div class="intro-grid">
+        <div>
+          <div class="hero-badge">10 DÜĞÜMLÜ DİL ÇEKİRDEĞİ GÖREVİ</div>
+          <h1 class="hero-title">Türkçe Çekirdeğini Çeviri Virüslerinden Koru</h1>
+          <p class="lead">
+            Yapay zeka sistemine sızan bozuk çeviriler, yanlış ek ayrımları ve halüsinasyon cümleleri
+            Türkçe dil çekirdeğini sarsıyor. 10 kritik düğümü aş, 3. ve 7. basamaktaki güvenlik
+            duvarlarını geç ve zirveye ulaş. Dilersen risk almadan <strong>Veriyi Mühürle &amp; Çekil</strong> diyerek
+            unvanını koruyabilirsin.
+          </p>
+
+          <div class="feature-list">
+            <div class="feature-box">
+              <strong>4 Farklı Görev Tipi</strong>
+              <span>Halüsinasyon avı, kök-ek cerrahisi, çeviri kalıbı temizliği ve doğru istem yazımı.</span>
+            </div>
+            <div class="feature-box">
+              <strong>3 Siber-Edebiyat Modülü</strong>
+              <span>TDK Tarayıcısı, Edebiyat Konseyi ve Zamanı Dondur + Çift Yama hakkı.</span>
+            </div>
+            <div class="feature-box">
+              <strong>2 Güvenlik Barajı</strong>
+              <span>3. ve 7. düğümleri geçtiğinde güvence altındasın; yanlış hamlede en son baraja inersin.</span>
+            </div>
+            <div class="feature-box">
+              <strong>Rıza Ertuğrul Eryılmaz AL Özel</strong>
+              <span>Görev sonunda okulun adına düzenlenen Dijital Dil Mühendisi Kimlik Kartını alırsın.</span>
+            </div>
+          </div>
+        </div>
+
+        <form class="player-form" id="start-form">
+          <label for="player-name">Görevli Adı / Rumuzu</label>
+          <input id="player-name" type="text" maxlength="32" placeholder="Örn: Dil Muhafızı" />
+
+          <label for="player-class">Sınıf / Şube (İsteğe Bağlı)</label>
+          <input id="player-class" type="text" maxlength="20" placeholder="Örn: 10-A" />
+
+          <button class="btn-gold" type="submit">Çekirdek Görevini Başlat</button>
+        </form>
+      </div>
+    </section>
+
+    <section class="game-layout hidden" id="game-screen">
+      <div class="card">
+        <div class="status-bar">
+          <span class="q-type-tag" id="q-category">Kategori</span>
+          <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+            <span class="pill" id="q-progress">Düğüm 1 / 10</span>
+            <div class="timer-box" id="timer-box">Süre: <span id="timer-val">40</span>s</div>
+          </div>
+        </div>
+
+        <div class="question-text" id="question-text"></div>
+
+        <div class="joker-row">
+          <button class="joker-btn" id="joker-tdk" type="button">TDK Tarayıcısı (2 Şık Sil)</button>
+          <button class="joker-btn" id="joker-council" type="button">Edebiyat Konseyi</button>
+          <button class="joker-btn" id="joker-freeze" type="button">Zamanı Dondur + Çift Yama</button>
+        </div>
+
+        <div class="council-box hidden" id="council-box"></div>
+
+        <div class="options-grid" id="options-grid"></div>
+
+        <div class="feedback-box hidden" id="feedback-box"></div>
+
+        <div class="action-bar">
+          <button class="btn-ghost" id="btn-seal" type="button">Veriyi Mühürle &amp; Çekil</button>
+          <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <button class="btn-primary" id="btn-lock" type="button" disabled>Komutu Onayla / Kilitle</button>
+            <button class="btn-gold hidden" id="btn-next" type="button">Sonraki Düğüme Geç</button>
+          </div>
+        </div>
+      </div>
+
+      <aside class="card">
+        <div class="ladder-title">
+          <span>Çekirdek Unvan Ağacı</span>
+          <span id="current-title-badge">Seviye 1</span>
+        </div>
+        <div class="ladder-list" id="ladder-list"></div>
+      </aside>
+    </section>
+
+    <section class="card hidden" id="result-screen">
+      <div class="hero-badge" id="result-badge">GÖREV TAMAMLANDI</div>
+      <h2 id="result-heading" style="font-size:1.65rem; margin-bottom:10px; color:var(--cyan-bright);"></h2>
+      <p id="result-summary" class="lead"></p>
+
+      <div class="id-card" id="id-card-box"></div>
+
+      <div style="margin-top:20px; display:flex; gap:12px; flex-wrap:wrap;">
+        <button class="btn-gold" id="btn-play-again" type="button">Yeni Göreve Başla</button>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const RANKS = [
+      { level: 1, title: "Çaylak Kod Okuyucu", checkpoint: false },
+      { level: 2, title: "Sözcük Gözlemcisi", checkpoint: false },
+      { level: 3, title: "Güvenlik Duvarı I: Ek Denetçisi", checkpoint: true },
+      { level: 4, title: "Sözdizimi Onarıcısı", checkpoint: false },
+      { level: 5, title: "Anlam Koruyucusu", checkpoint: false },
+      { level: 6, title: "Halüsinasyon Avcısı", checkpoint: false },
+      { level: 7, title: "Güvenlik Duvarı II: Dil Mühendisi", checkpoint: true },
+      { level: 8, title: "İstem Mimarı", checkpoint: false },
+      { level: 9, title: "Üslup Ustası", checkpoint: false },
+      { level: 10, title: "Türkçe Çekirdeğinin Başmimarı", checkpoint: false }
+    ];
+
+    const QUESTION_BANK = [
+      {
+        type: "Çeviri Kalıbı Tuzağı",
+        q: "Yapay zekanın ürettiği şu cümledeki İngilizce çeviri virüsü hangisidir? 'Bu proje sana çok değer katacak ve sana harika bir deneyim sunacak.'",
+        options: [
+          "'Değer katacak' ifadesi doğal Türkçeye daha uygun 'önemli katkı sağlayacak' şeklinde düzeltilebilir.",
+          "'Sunacak' yerine 'verecek' kullanılması cümleyi tamamen bozar.",
+          "Cümlede hiçbir anlatım veya çeviri kusuru yoktur.",
+          "'Proje' kelimesi yerine mutlaka 'çalışma' yazılmalıdır."
+        ],
+        answer: 0,
+        explain: "İngilizce 'add value' kalıbının birebir çevirisi olan 'değer katmak' yerine bağlama göre 'katkı sağlamak' veya 'fayda sunmak' daha doğal Türkçedir."
+      },
+      {
+        type: "Kök & Ek Cerrahisi",
+        q: "Yapay zeka soru ekini yanlış yazmış. Hangi seçenek yazım kurallarına uygundur?",
+        options: [
+          "Sen de bizimle gelecek misin?",
+          "Sen de bizimle gelecekmisin?",
+          "Sende bizimle gelecek misin?",
+          "Sen de bizimle gelecekmis in?"
+        ],
+        answer: 0,
+        explain: "Soru eki 'mi/mı/mu/mü' kendinden önceki sözcükten ayrı yazılır; bağlaç olan 'de' ise ayrı yazılır."
+      },
+      {
+        type: "Halüsinasyon Avı",
+        q: "Bir yapay zeka modeli Yunus Emre hakkında şu cümleyi kuruyor. Hangisi en dikkat çekici hatadır?",
+        options: [
+          "13. ve 14. yüzyılda yaşadığı kabul edilen halk şairidir.",
+          "Sade ve içten Türkçesiyle tasavvuf şiirinin öncülerindendir.",
+          "1890 yılında İstanbul'da ilk yapay zeka konferansını düzenlemiştir.",
+          "'Risaletü'n-Nushiyye' adlı eseriyle tanınır."
+        ],
+        answer: 2,
+        explain: "Yapay zeka halüsinasyonları gerçek dışı tarih ve olayları kesinmiş gibi anlatabilir; Yunus Emre 13-14. yüzyıl şairidir."
+      },
+      {
+        type: "İstem (Prompt) Mühendisliği",
+        q: "Yapay zekadan Türk dil kurallarına uygun, yapay çeviri kokmayan bir özet istemek için en etkili komut hangisidir?",
+        options: [
+          "Özetle.",
+          "Metni çeviri Türkçesi kullanmadan, akıcı ve dil bilgisi kurallarına uygun biçimde 4 cümlede özetle.",
+          "İngilizce düşün ve hızlıca Türkçeye çevir.",
+          "Sadece uzun kelimeler kullanarak yaz."
+        ],
+        answer: 1,
+        explain: "Açık ölçütler, uzunluk sınırı ve dil kalitesi beklentisi vermek yapay zekanın çıktısını doğrudan iyileştirir."
+      },
+      {
+        type: "Yazım & Noktalama",
+        q: "Yapay zekanın ürettiği aşağıdaki cümlelerin hangisinde büyük harf kullanımı doğrudur?",
+        options: [
+          "Bu yıl Rıza Ertuğrul Eryılmaz Anadolu Lisesi'nde tasarım yarışması yapılıyor.",
+          "Bu yıl rıza ertuğrul eryılmaz anadolu lisesi'nde tasarım yarışması yapılıyor.",
+          "Bu yıl Rıza Ertuğrul Eryılmaz Anadolu lisesi'nde Tasarım Yarışması yapılıyor.",
+          "Bu yıl Rıza Ertuğrul Eryılmaz anadolu Lisesi'nde tasarım yarışması yapılıyor."
+        ],
+        answer: 0,
+        explain: "Kurum ve okul adlarının her sözcüğü büyük harfle başlar; gelen ek kesme işaretiyle ayrılır."
+      },
+      {
+        type: "Çeviri Kalıbı Tuzağı",
+        q: "Yapay zekanın sık kullandığı 'Beni geri ara' ifadesi Türkçede nasıl daha doğal kurulur?",
+        options: [
+          "Beni tekrar geri çevir.",
+          "Bana geri dönüş yap / Beni yeniden ara.",
+          "Bana geri arama yap.",
+          "Beni arka arama yap."
+        ],
+        answer: 1,
+        explain: "İngilizce 'call me back' kalıbının doğrudan çevirisi 'beni geri ara' yerine 'bana geri dönüş yap' veya 'beni yeniden ara' tercih edilir."
+      },
+      {
+        type: "Kök & Ek Cerrahisi",
+        q: "'...in' veya '...ın' ekleriyle ilgili olarak yapay zekanın yaptığı hangi hata doğrudur?",
+        options: [
+          "Ünsüz benzeşmesi gereği 'kitapın' yerine 'kitabın' yazılmalıdır.",
+          "Ünsüz yumuşaması gereği 'kitapın' yerine 'kitabın' yazılmalıdır.",
+          "Ünlü düşmesi gereği 'kitabın' yerine 'kitbın' yazılır.",
+          "Ek hiçbir zaman ses değişimine uğramaz."
+        ],
+        answer: 1,
+        explain: "Süreksiz sert ünsüzle (p, ç, t, k) biten sözcükler ünlüyle başlayan ek aldığında 'p -> b' şeklinde ünsüz yumuşaması görülür."
+      },
+      {
+        type: "Halüsinasyon Avı",
+        q: "Yapay zeka bir metinde 'herşey' yazmış. Doğru yazım ve gerekçesi nedir?",
+        options: [
+          "'Her şey' ayrı yazılır; 'şey' sözcüğü her zaman ayrı yazılır.",
+          "'Herşey' bitişik yazılır; 'şey' bir ektir.",
+          "'Her şey' tire ile 'her-şey' yazılır.",
+          "İkisi de eşdeğerdir."
+        ],
+        answer: 0,
+        explain: "'Şey' sözcüğü Türkçede daima ayrı yazılır: her şey, bir şey, birçok şey."
+      },
+      {
+        type: "İstem (Prompt) Mühendisliği",
+        q: "Yapay zekanın ürettiği metinde yabancı sözcük bolluğu varsa hangi düzeltme istemi en uygundur?",
+        options: [
+          "Metindeki gereksiz yabancı sözcükleri Türkçedeki yaygın karşılıklarıyla değiştir, anlamı koru.",
+          "Metni tamamen sil ve tek kelime yaz.",
+          "Yabancı sözcüklerin sayısını iki katına çıkar.",
+          "Sadece kısaltmalardan oluşan bir liste yap."
+        ],
+        answer: 0,
+        explain: "Anlamı bozmadan Türkçe karşılık istemek hem dil bilincini korur hem de metnin okunabilirliğini artırır."
+      },
+      {
+        type: "Anlam & Üslup",
+        q: "Yapay zekanın 'Çünkü ... olduğundan dolayı' biçiminde kurduğu cümledeki sorun nedir?",
+        options: [
+          "Gereksiz sözcük tekrarı (neden-sonuç ifadesinin üst üste binmesi) vardır.",
+          "Soru işareti eksik bırakılmıştır.",
+          "Türkçede 'çünkü' sözcüğü yasaktır.",
+          "Cümle edilgen çatıdadır."
+        ],
+        answer: 0,
+        explain: "'Çünkü' zaten neden bildirir; yanına '...olduğundan dolayı' eklemek anlatımı ağırlaştırır ve gereksiz tekrar üretir."
+      },
+      {
+        type: "Kök & Ek Cerrahisi",
+        q: "'Yalnız' ve 'yanlış' sözcüklerinin kökleri hangileridir?",
+        options: [
+          "'Yalnız' yalın kökünden, 'yanlış' yanılmak fiilinden gelir.",
+          "'Yalnız' yanılmak fiilinden, 'yanlış' yalın kökünden gelir.",
+          "İkisi de 'yaln' kökünden türemiştir.",
+          "İkisi de yabancı kökenli tek heceli sözcüklerdir."
+        ],
+        answer: 0,
+        explain: "Yapay zekalar sıkça karıştırır: 'yalnız' (yalın -> yalnız), 'yanlış' (yanılmak -> yanlış) kökünden gelir."
+      },
+      {
+        type: "Çeviri Kalıbı Tuzağı",
+        q: "Yapay zekanın 'Bu durum büyük bir fark yaratacak' cümlesini Türkçeye daha doğal kazandırmak için hangisi uygundur?",
+        options: [
+          "Bu durum önemli bir değişiklik sağlayacak.",
+          "Bu durum fark yaratmak yaratacak.",
+          "Bu durum farkı yara edecek.",
+          "Bu durum hiçbir şey yaratmayacak."
+        ],
+        answer: 0,
+        explain: "İngilizce 'make a difference' kalıbının kopyası olan 'fark yaratmak' yerine 'fark oluşturmak' veya 'değişiklik sağlamak' daha doğal durur."
+      }
+    ];
+
+    const state = {
+      playerName: "Görevli",
+      playerClass: "",
+      deck: [],
+      index: 0,
+      selectedOption: null,
+      locked: false,
+      timer: 40,
+      timerId: null,
+      frozen: false,
+      doublePatch: false,
+      usedDoublePatchThisQ: false,
+      jokers: { tdk: true, council: true, freeze: true },
+      soundOn: true,
+      highestCleared: 0
+    };
+
+    let audioCtx = null;
+    function playTone(freq, duration = 0.14, type = "sine") {
+      if (!state.soundOn) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.value = freq;
+        gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+      } catch (e) {}
+    }
+
+    const canvas = document.getElementById("bg-canvas");
+    const ctx = canvas.getContext("2d");
+    const glyphs = ["Ç", "Ğ", "I", "İ", "Ö", "Ş", "Ü", "ç", "ğ", "ı", "ö", "ş", "ü"];
+    let particles = [];
+
+    function resizeCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      particles = Array.from({ length: 28 }, (_, i) => ({
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height,
+        vx: (Math.random() - 0.5) * 0.35,
+        vy: -0.2 - Math.random() * 0.45,
+        char: glyphs[i % glyphs.length],
+        size: 13 + Math.random() * 10,
+        alpha: 0.08 + Math.random() * 0.14
+      }));
+    }
+
+    function drawBg() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      const cx = canvas.width * 0.5;
+      const cy = canvas.height * 0.5;
+      const t = performance.now() * 0.0006;
+
+      [90, 145, 200].forEach((r, idx) => {
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(idx % 2 === 0 ? t * (idx + 1) * 0.3 : -t * 0.5);
+        ctx.strokeStyle = idx === 1 ? "rgba(250, 204, 21, 0.07)" : "rgba(56, 189, 248, 0.08)";
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([12, 10]);
+        ctx.beginPath();
+        ctx.arc(0, 0, r, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      });
+
+      particles.forEach((p) => {
+        p.x += p.vx;
+        p.y += p.vy;
+        if (p.y < -30) p.y = canvas.height + 20;
+        if (p.x < -30) p.x = canvas.width + 20;
+        if (p.x > canvas.width + 30) p.x = -20;
+
+        ctx.font = `700 ${p.size}px "Segoe UI", sans-serif`;
+        ctx.fillStyle = `rgba(125, 211, 252, ${p.alpha})`;
+        ctx.fillText(p.char, p.x, p.y);
+      });
+
+      requestAnimationFrame(drawBg);
+    }
+
+    window.addEventListener("resize", resizeCanvas);
+    resizeCanvas();
+    drawBg();
+
+    function shuffle(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function buildDeck() {
+      const base = shuffle(QUESTION_BANK).slice(0, 10);
+      return base.map((item) => {
+        const indexed = item.options.map((text, idx) => ({ text, isCorrect: idx === item.answer }));
+        const mixed = shuffle(indexed);
+        return {
+          type: item.type,
+          q: item.q,
+          options: mixed.map((o) => o.text),
+          answer: mixed.findIndex((o) => o.isCorrect),
+          explain: item.explain
+        };
+      });
+    }
+
+    function renderLadder() {
+      const list = document.getElementById("ladder-list");
+      list.innerHTML = "";
+      RANKS.forEach((r) => {
+        const div = document.createElement("div");
+        div.className = "ladder-step";
+        if (r.checkpoint) div.classList.add("checkpoint");
+        if (r.level <= state.highestCleared) div.classList.add("cleared");
+        if (r.level === state.index + 1 && !document.getElementById("game-screen").classList.contains("hidden")) {
+          div.classList.add("active");
+        }
+        div.innerHTML = `<span>${r.level}. ${r.title}</span><span>${r.checkpoint ? "BARAJ" : ""}</span>`;
+        list.appendChild(div);
+      });
+      const curRank = RANKS[Math.min(state.index, RANKS.length - 1)];
+      document.getElementById("current-title-badge").textContent = `Seviye ${curRank.level}`;
+    }
+
+    function stopTimer() {
+      if (state.timerId) {
+        clearInterval(state.timerId);
+        state.timerId = null;
+      }
+    }
+
+    function startTimer() {
+      stopTimer();
+      state.timer = state.index < 6 ? 40 : 50;
+      state.frozen = false;
+      updateTimerUI();
+      state.timerId = setInterval(() => {
+        if (state.frozen || state.locked) return;
+        state.timer -= 1;
+        updateTimerUI();
+        if (state.timer <= 0) {
+          stopTimer();
+          handleTimeout();
+        }
+      }, 1000);
+    }
+
+    function updateTimerUI() {
+      const box = document.getElementById("timer-box");
+      document.getElementById("timer-val").textContent = state.frozen ? "DONDU" : state.timer;
+      box.classList.toggle("danger", !state.frozen && state.timer <= 10);
+    }
+
+    function getCheckpointRank() {
+      if (state.highestCleared >= 7) return RANKS[6];
+      if (state.highestCleared >= 3) return RANKS[2];
+      return { level: 0, title: "Çekirdek Stajyeri" };
+    }
+
+    function handleTimeout() {
+      state.locked = true;
+      playTone(190, 0.28, "sawtooth");
+      const fb = document.getElementById("feedback-box");
+      fb.className = "feedback-box err";
+      fb.classList.remove("hidden");
+      const cp = getCheckpointRank();
+      fb.innerHTML = `<strong>Süre Doldu!</strong> Güvenlik barajına göre korunan unvan: <strong>${cp.title}</strong>. ${state.deck[state.index].explain}`;
+      document.getElementById("btn-lock").disabled = true;
+      setTimeout(() => showResult("SÜRE DOLDU", "Zaman aşımı nedeniyle çekirdek bağlantısı kesildi.", cp), 1600);
+    }
+
+    function loadQuestion() {
+      const item = state.deck[state.index];
+      state.selectedOption = null;
+      state.locked = false;
+      state.usedDoublePatchThisQ = false;
+
+      document.getElementById("q-category").textContent = item.type;
+      document.getElementById("q-progress").textContent = `Düğüm ${state.index + 1} / 10`;
+      document.getElementById("question-text").textContent = item.q;
+      document.getElementById("top-status").textContent = `${state.playerName} • Düğüm ${state.index + 1}/10`;
+
+      document.getElementById("council-box").classList.add("hidden");
+      document.getElementById("feedback-box").classList.add("hidden");
+      document.getElementById("btn-lock").disabled = true;
+      document.getElementById("btn-lock").classList.remove("hidden");
+      document.getElementById("btn-next").classList.add("hidden");
+
+      document.getElementById("joker-tdk").disabled = !state.jokers.tdk;
+      document.getElementById("joker-council").disabled = !state.jokers.council;
+      document.getElementById("joker-freeze").disabled = !state.jokers.freeze;
+
+      const grid = document.getElementById("options-grid");
+      grid.innerHTML = "";
+      const keys = ["A", "B", "C", "D"];
+      item.options.forEach((optText, idx) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "option-btn";
+        btn.dataset.idx = idx;
+        btn.innerHTML = `<span class="opt-key">${keys[idx]}</span><span>${optText}</span>`;
+        btn.addEventListener("click", () => {
+          if (state.locked || btn.classList.contains("eliminated")) return;
+          document.querySelectorAll(".option-btn").forEach((b) => b.classList.remove("selected"));
+          btn.classList.add("selected");
+          state.selectedOption = idx;
+          document.getElementById("btn-lock").disabled = false;
+          playTone(520, 0.07, "triangle");
+        });
+        grid.appendChild(btn);
+      });
+
+      renderLadder();
+      startTimer();
+    }
+
+    document.getElementById("joker-tdk").addEventListener("click", () => {
+      if (!state.jokers.tdk || state.locked) return;
+      state.jokers.tdk = false;
+      document.getElementById("joker-tdk").disabled = true;
+      const item = state.deck[state.index];
+      const wrongIndices = [0, 1, 2, 3].filter((i) => i !== item.answer);
+      const toRemove = shuffle(wrongIndices).slice(0, 2);
+      document.querySelectorAll(".option-btn").forEach((btn) => {
+        const idx = Number(btn.dataset.idx);
+        if (toRemove.includes(idx)) {
+          btn.classList.add("eliminated");
+          btn.disabled = true;
+          if (state.selectedOption === idx) {
+            state.selectedOption = null;
+            document.getElementById("btn-lock").disabled = true;
+          }
+        }
+      });
+      playTone(680, 0.14, "sine");
+    });
+
+    document.getElementById("joker-council").addEventListener("click", () => {
+      if (!state.jokers.council || state.locked) return;
+      state.jokers.council = false;
+      document.getElementById("joker-council").disabled = true;
+      const item = state.deck[state.index];
+      const correctText = item.options[item.answer];
+      const box = document.getElementById("council-box");
+      box.classList.remove("hidden");
+      box.innerHTML = `
+        <strong style="color:var(--gold-soft); display:block; margin-bottom:6px;">Edebiyat Konseyi Görüşü</strong>
+        <p style="margin-bottom:4px;"><strong>Halk Ozanı:</strong> "Sözün özü sağlam olmalı; <em>${correctText.slice(0, 48)}...</em> çizgisine kulak ver."</p>
+        <p style="margin-bottom:4px;"><strong>Dilbilimci:</strong> "Kural ve bağlam tutarlılığına bakarsan doğru yönelim netleşiyor."</p>
+        <p><strong>Genç Yazılımcı:</strong> "Bozuk kalıpları elersen en temiz yanıt <strong>${correctText}</strong> seçeneğinde."</p>
+      `;
+      playTone(740, 0.14, "triangle");
+    });
+
+    document.getElementById("joker-freeze").addEventListener("click", () => {
+      if (!state.jokers.freeze || state.locked) return;
+      state.jokers.freeze = false;
+      state.frozen = true;
+      state.doublePatch = true;
+      document.getElementById("joker-freeze").disabled = true;
+      updateTimerUI();
+      const fb = document.getElementById("feedback-box");
+      fb.className = "feedback-box";
+      fb.classList.remove("hidden");
+      fb.innerHTML = "<strong>Zamanı Dondur + Çift Yama Aktif:</strong> Süre durduruldu. Bu düğümde ilk seçim hatalı olursa ikinci bir onarım hakkın var.";
+      playTone(820, 0.16, "sine");
+    });
+
+    document.getElementById("btn-lock").addEventListener("click", () => {
+      if (state.selectedOption === null || state.locked) return;
+      const item = state.deck[state.index];
+      const btns = document.querySelectorAll(".option-btn");
+      const chosenBtn = btns[state.selectedOption];
+      const fb = document.getElementById("feedback-box");
+      fb.classList.remove("hidden");
+
+      if (state.selectedOption === item.answer) {
+        stopTimer();
+        state.locked = true;
+        chosenBtn.classList.add("correct");
+        state.highestCleared = state.index + 1;
+        playTone(660, 0.12, "sine");
+        setTimeout(() => playTone(880, 0.18, "sine"), 110);
+
+        fb.className = "feedback-box ok";
+        fb.innerHTML = `<strong>Düğüm Onarıldı!</strong> ${item.explain}`;
+        document.getElementById("btn-lock").classList.add("hidden");
+        renderLadder();
+
+        if (state.index === 9) {
+          setTimeout(() => {
+            showResult(
+              "ÇEKİRDEK TAM ONARILDI",
+              "10 düğümün tamamını başarıyla geçerek Türkçe Çekirdeğinin Başmimarı unvanına ulaştın!",
+              RANKS[9]
+            );
+          }, 1200);
+        } else {
+          document.getElementById("btn-next").classList.remove("hidden");
+        }
+      } else {
+        if (state.doublePatch && !state.usedDoublePatchThisQ) {
+          state.usedDoublePatchThisQ = true;
+          state.doublePatch = false;
+          chosenBtn.classList.add("wrong");
+          chosenBtn.disabled = true;
+          state.selectedOption = null;
+          document.getElementById("btn-lock").disabled = true;
+          fb.className = "feedback-box";
+          fb.innerHTML = "<strong>Çift Yama Devrede!</strong> Bu şık hatalıydı; kalan seçeneklerden bir kez daha deneyebilirsin.";
+          playTone(260, 0.16, "sawtooth");
+          return;
+        }
+
+        stopTimer();
+        state.locked = true;
+        chosenBtn.classList.add("wrong");
+        btns[item.answer].classList.add("correct");
+        playTone(180, 0.3, "sawtooth");
+
+        const cp = getCheckpointRank();
+        fb.className = "feedback-box err";
+        fb.innerHTML = `<strong>Hatalı Komut!</strong> Doğru yanıt: <strong>${item.options[item.answer]}</strong>. ${item.explain}`;
+        document.getElementById("btn-lock").classList.add("hidden");
+
+        setTimeout(() => {
+          showResult(
+            "GÖREV KESİNTİYE UĞRADI",
+            `Güvenlik barajı kuralına göre korunan unvanın: ${cp.title}.`,
+            cp
+          );
+        }, 1700);
+      }
+    });
+
+    document.getElementById("btn-next").addEventListener("click", () => {
+      state.index += 1;
+      loadQuestion();
+    });
+
+    document.getElementById("btn-seal").addEventListener("click", () => {
+      stopTimer();
+      const securedRank = state.highestCleared > 0 ? RANKS[state.highestCleared - 1] : { level: 0, title: "Çekirdek Stajyeri" };
+      showResult(
+        "VERİ MÜHÜRLENDİ",
+        `Risk almadan ${state.highestCleared}. düğümde çekildin ve mevcut unvanını güvence altına aldın.`,
+        securedRank
+      );
+    });
+
+    function showResult(badgeText, summaryText, finalRank) {
+      stopTimer();
+      document.getElementById("game-screen").classList.add("hidden");
+      document.getElementById("result-screen").classList.remove("hidden");
+
+      document.getElementById("result-badge").textContent = badgeText;
+      document.getElementById("result-heading").textContent = `${state.playerName} — ${finalRank.title}`;
+      document.getElementById("result-summary").textContent = summaryText;
+      document.getElementById("top-status").textContent = `Tamamlanan Düğüm: ${state.highestCleared}/10`;
+
+      document.getElementById("id-card-box").innerHTML = `
+        <div style="font-size:0.78rem; color:var(--gold-soft); font-weight:700; margin-bottom:6px;">
+          RIZA ERTUĞRUL ERYILMAZ ANADOLU LİSESİ • DİJİTAL DİL MÜHENDİSİ KİMLİK KARTI
+        </div>
+        <div style="font-size:1.25rem; font-weight:800; color:#fff; margin-bottom:8px;">${state.playerName}</div>
+        <div style="color:#cbd5e1; font-size:0.92rem; display:grid; gap:4px;">
+          <div><strong>Sınıf / Şube:</strong> ${state.playerClass || "Belirtilmedi"}</div>
+          <div><strong>Kazanılan Unvan:</strong> ${finalRank.title}</div>
+          <div><strong>Onarılan Düğüm Sayısı:</strong> ${state.highestCleared} / 10</div>
+          <div><strong>Tema:</strong> Yapay Zekada Türkçe'nin Doğru Kullanımı</div>
+        </div>
+      `;
+    }
+
+    function resetToIntro() {
+      stopTimer();
+      document.getElementById("game-screen").classList.add("hidden");
+      document.getElementById("result-screen").classList.add("hidden");
+      document.getElementById("intro-screen").classList.remove("hidden");
+      document.getElementById("top-status").textContent = "Çekirdek Hazır";
+    }
+
+    document.getElementById("start-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const nameInput = document.getElementById("player-name").value.trim();
+      const classInput = document.getElementById("player-class").value.trim();
+      state.playerName = nameInput || "Dil Muhafızı";
+      state.playerClass = classInput;
+      state.deck = buildDeck();
+      state.index = 0;
+      state.highestCleared = 0;
+      state.jokers = { tdk: true, council: true, freeze: true };
+
+      document.getElementById("intro-screen").classList.add("hidden");
+      document.getElementById("result-screen").classList.add("hidden");
+      document.getElementById("game-screen").classList.remove("hidden");
+      loadQuestion();
+    });
+
+    document.getElementById("btn-restart-top").addEventListener("click", resetToIntro);
+    document.getElementById("btn-play-again").addEventListener("click", resetToIntro);
+
+    document.getElementById("btn-sound").addEventListener("click", () => {
+      state.soundOn = !state.soundOn;
+      document.getElementById("btn-sound").textContent = state.soundOn ? "Ses: Açık" : "Ses: Kapalı";
+    });
+  </script>
+</body>
+</html>
